@@ -72,8 +72,13 @@ mini-rag/
    ollama pull llama3.2:1b
    ```
 
+4. **Start Ollama server:**
+   ```bash
+   ollama run llama3.2:1b
+   ```
+
 4. **Set up environment variables:**
-   Create a `.env` file:
+   Create a copy of `.example.env` to `.env` file:
    ```env
    TELEGRAM_BOT_TOKEN=your_bot_token_here
    OLLAMA_MODEL=llama3.2:1b
@@ -81,13 +86,14 @@ mini-rag/
    ```
 
 5. **Initialize the knowledge base:**
+   In a different terminal/command prompt to ollama
    ```bash
-   python init_knowledge_base.py
+   uv run python init_knowledge_base.py
    ```
 
 6. **Run the bot:**
    ```bash
-   python main.py
+   uv run python main.py
    ```
 
 ## Models Used

@@ -168,70 +168,13 @@ Used for resource-intensive objects:
 - `get_ollama_client()` - LLM client
 - `get_rag_retriever()` - RAG system
 
-**Benefits:**
-- Single model loading
-- Shared database connection
-- Reduced memory usage
-
 ### Factory Pattern
 Used for object creation:
 - `create_bot()` - Bot initialization
 
-**Benefits:**
-- Encapsulated setup logic
-- Consistent configuration
-
 ### Decorator Pattern
 Used for caching:
 - `@lru_cache` on `_cached_answer()`
-
-**Benefits:**
-- Faster repeated queries
-- Reduced LLM calls
-
-## Key Features
-
-### Modular Architecture
-- **Separation of concerns**: Each module has a single responsibility
-- **Easy testing**: Modules can be tested independently
-- **Maintainability**: Changes in one module don't affect others
-
-### Singleton Resources
-- **Memory efficient**: Models loaded once
-- **Connection pooling**: Single database connection
-- **Performance**: Avoid repeated initialization
-
-### Error Handling
-- **Graceful degradation**: Errors don't crash the bot
-- **User-friendly messages**: Clear error communication
-- **Logging**: Track issues for debugging
-
-### Caching
-- **Query caching**: LRU cache for repeated questions
-- **Configurable**: Enable/disable via config
-- **Performance**: Faster responses for common queries
-
-## Extension Points
-
-### Adding New Commands
-1. Create handler function in `bot/handlers.py`
-2. Register in `bot/bot.py` setup method
-3. Update help text
-
-### Adding New Knowledge Sources
-1. Add documents to `knowledge/` directory
-2. Run `python init_knowledge_base.py`
-3. Restart bot
-
-### Changing Embedding Model
-1. Update `EMBEDDING_MODEL` in `.env`
-2. Clear vector store
-3. Reinitialize knowledge base
-
-### Adding New LLM Provider
-1. Create new client in `llm/` directory
-2. Implement same interface as `OllamaClient`
-3. Update `retriever.py` to use new client
 
 ## Performance Considerations
 
@@ -243,7 +186,6 @@ Used for caching:
 ### Vector Search
 - **SQLite**: Good for <100K chunks
 - **Cosine similarity**: O(n) complexity
-- **Upgrade path**: Use Pinecone/Weaviate for scale
 
 ### LLM Inference
 - **Local models**: Privacy, no API costs
@@ -265,24 +207,6 @@ Used for caching:
 ### Input Validation
 - Command parsing validates input
 - Error handling prevents crashes
-- Rate limiting via Telegram API
-
-## Testing Strategy
-
-### Unit Tests
-- Test individual functions
-- Mock external dependencies
-- Verify edge cases
-
-### Integration Tests
-- Test module interactions
-- Verify data flow
-- Check error propagation
-
-### System Tests
-- End-to-end testing
-- Use `test_setup.py`
-- Verify all components
 
 ## Deployment Options
 
@@ -291,76 +215,9 @@ Used for caching:
 python main.py
 ```
 
-### Background Service (Linux)
-```bash
-nohup python main.py &
-```
-
-### Docker Container
-```dockerfile
-FROM python:3.11-slim
-WORKDIR /app
-COPY . .
-RUN pip install -r requirements.txt
-CMD ["python", "main.py"]
-```
-
-### Cloud Deployment
-- AWS EC2 / Azure VM
-- Google Cloud Run
-- Heroku
-- Railway
-
-## Monitoring and Logging
-
-### Current Logging
-- Console output
-- Error messages
-- Statistics tracking
-
-### Future Enhancements
-- File-based logging
-- Metrics collection
-- Usage analytics
-- Performance monitoring
-
 ## Maintenance
 
 ### Regular Tasks
 - Update dependencies: `pip install -U -r requirements.txt`
 - Update Ollama models: `ollama pull <model>`
 - Backup vector store: Copy `vector_store.db`
-- Review logs for errors
-
-### Troubleshooting
-1. Check `test_setup.py` output
-2. Verify Ollama is running
-3. Check bot token validity
-4. Review error messages
-5. Test with simple queries
-
-## Future Improvements
-
-### Planned Features
-- [ ] Multi-language support
-- [ ] Image understanding
-- [ ] Voice message support
-- [ ] User authentication
-- [ ] Usage quotas
-- [ ] Advanced analytics
-
-### Performance Optimizations
-- [ ] Async vector search
-- [ ] Batch query processing
-- [ ] Redis caching layer
-- [ ] Model quantization
-
-### Architecture Enhancements
-- [ ] Plugin system
-- [ ] Multiple knowledge bases
-- [ ] Custom embedding models
-- [ ] Hybrid search (vector + keyword)
-
----
-
-This modular architecture ensures the bot is maintainable, extensible, and performant while keeping the codebase clean and organized.
