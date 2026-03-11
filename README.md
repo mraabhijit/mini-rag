@@ -1,144 +1,187 @@
 # Mini-RAG Telegram Bot
 
-A lightweight Telegram bot with RAG (Retrieval-Augmented Generation) capabilities powered by local LLMs.
+> A lightweight, fully local Telegram bot powered by RAG (Retrieval-Augmented Generation) and Ollama — ask questions against your own knowledge base, no cloud APIs required.
+
+![Python](https://img.shields.io/badge/Python-3.9%2B-blue?logo=python&logoColor=white)
+![Ollama](https://img.shields.io/badge/LLM-Ollama-black?logo=ollama)
+![License](https://img.shields.io/badge/license-MIT-green)
+
+---
 
 ## Features
 
-- **Telegram Bot Interface** with command support (synchronous, simple implementation)
-- **Mini-RAG System** using local embeddings and vector search
-- **Local LLM Integration** via Ollama
-- **SQLite Vector Database** for efficient retrieval
-- **Modular Architecture** for easy maintenance
+- **Telegram Bot Interface** — command-driven Q&A directly inside Telegram
+- **Mini-RAG Pipeline** — embed → retrieve → generate, end-to-end
+- **Local LLM via Ollama** — fully offline, no OpenAI/Gemini API needed
+- **SQLite Vector Store** — lightweight cosine-similarity search, no external DB required
+- **LRU Response Cache** — avoids redundant LLM calls for repeated queries
+- **Modular Architecture** — `bot/`, `rag/`, `llm/` packages are independently testable
+
+---
 
 ## Commands
 
-- `/start` - Welcome message and bot introduction
-- `/help` - Show usage instructions
-- `/ask <query>` - Ask questions using RAG system
-- `/summarize` - Summarize recent conversation
+| Command | Description |
+|---|---|
+| `/start` | Welcome message and introduction |
+| `/help` | Show usage instructions |
+| `/ask <query>` | Ask a question using the RAG system |
+| `/summarize` | Summarize recent conversation history |
+| `/stats` | Display knowledge base statistics |
+
+---
 
 ## Architecture
 
 ```
 mini-rag/
 ├── bot/
-│   ├── __init__.py
-│   ├── handlers.py          # Telegram command handlers
-│   └── bot.py              # Bot initialization
+│   ├── bot.py              # Bot setup and lifecycle
+│   └── handlers.py         # Command handlers (/ask, /help, /stats …)
 ├── rag/
-│   ├── __init__.py
-│   ├── embeddings.py       # Embedding generation
-│   ├── vector_store.py     # SQLite vector database
-│   └── retriever.py        # RAG retrieval logic
+│   ├── embeddings.py       # sentence-transformers wrapper
+│   ├── vector_store.py     # SQLite vector DB (cosine similarity)
+│   └── retriever.py        # End-to-end RAG pipeline
 ├── llm/
-│   ├── __init__.py
-│   └── ollama_client.py    # Ollama LLM interface
-├── knowledge/
-│   └── *.md                # Knowledge base documents
-├── config.py               # Configuration settings
-├── main.py                 # Application entry point
-└── requirements.txt        # Python dependencies
+│   └── ollama_client.py    # Ollama API client
+├── knowledge/              # Drop .md / .txt files here
+├── config.py               # Central configuration (env-driven)
+├── init_knowledge_base.py  # One-off KB initialisation script
+└── main.py                 # Application entry point
 ```
+
+### Data Flow
+
+```
+User → Telegram
+         │
+         └─► bot/handlers.py (ask_command)
+                   │
+                   └─► rag/retriever.py (answer_query)
+                             │
+                             ├─► rag/embeddings.py   ← encode query
+                             ├─► rag/vector_store.py ← top-k cosine search
+                             └─► llm/ollama_client.py ← generate answer
+                                       │
+                                       └──────────────────► Response → User
+```
+
+---
 
 ## Setup
 
 ### Prerequisites
 
 1. **Python 3.9+**
-2. **Ollama** - Install from [ollama.ai](https://ollama.ai)
-3. **Telegram Bot Token** - Get from [@BotFather](https://t.me/botfather)
+2. **Ollama** — [ollama.ai](https://ollama.ai)
+3. **Telegram Bot Token** — create one via [@BotFather](https://t.me/botfather)
 
 ### Installation
 
-1. **Clone and navigate to the project:**
+1. **Clone the repo:**
    ```bash
-   cd <path to directory>\mini-rag
+   git clone https://github.com/<your-username>/mini-rag.git
+   cd mini-rag
    ```
 
-2. **Install dependencies:**
+2. **Install dependencies** (pick one):
    ```bash
-   conda create -n mini-rag python=3.9
-   conda activate mini-rag
+   # Recommended — uses uv lockfile
+   uv sync
+
+   # Alternative
    pip install -r requirements.txt
    ```
-   or 
 
-   ```bash
-   uv sync
-   ```
-
-3. **Pull Ollama model:**
+3. **Pull an Ollama model:**
    ```bash
    ollama pull llama3.2:1b
    ```
+   Other supported models: `llama3.2:3b`, `mistral:7b`, `phi3:mini`
 
-4. **Start Ollama server:**
+4. **Start the Ollama server** (keep this running in a separate terminal):
    ```bash
-   ollama run llama3.2:1b
+   ollama serve
    ```
 
-4. **Set up environment variables:**
-   Create a copy of `.example.env` to `.env` file:
-   ```env
-   TELEGRAM_BOT_TOKEN=your_bot_token_here
-   OLLAMA_MODEL=llama3.2:1b
-   EMBEDDING_MODEL=all-MiniLM-L6-v2
+5. **Configure environment variables:**
+   ```bash
+   copy .env.example .env   # Windows
+   cp  .env.example .env    # macOS / Linux
    ```
+   Then edit `.env` and fill in your values (see table below).
 
-5. **Initialize the knowledge base:**
-   In a different terminal/command prompt to ollama
+6. **Initialise the knowledge base** (separate terminal from Ollama):
    ```bash
    uv run python init_knowledge_base.py
    ```
 
-6. **Run the bot:**
+7. **Run the bot:**
    ```bash
    uv run python main.py
    ```
 
+---
+
+## Environment Variables
+
+| Variable | Default | Description |
+|---|---|---|
+| `TELEGRAM_BOT_TOKEN` | *(required)* | Token from @BotFather |
+| `OLLAMA_BASE_URL` | `http://localhost:11434` | Ollama server URL |
+| `OLLAMA_MODEL` | `llama3.2:1b` | Model to use for generation |
+| `LLM_TEMPERATURE` | `0.7` | Sampling temperature |
+| `LLM_MAX_TOKENS` | `512` | Max tokens per response |
+| `EMBEDDING_MODEL` | `all-MiniLM-L6-v2` | Sentence-transformers model |
+| `CHUNK_SIZE` | `500` | Characters per knowledge chunk |
+| `CHUNK_OVERLAP` | `50` | Overlap between chunks |
+| `TOP_K_RETRIEVAL` | `3` | Number of chunks retrieved per query |
+| `ENABLE_CACHE` | `true` | Enable LRU response caching |
+| `CACHE_SIZE` | `100` | Max cached responses |
+| `MAX_CONVERSATION_HISTORY` | `10` | Turns kept in memory for `/summarize` |
+
+---
+
 ## Models Used
 
-- **Embeddings**: `sentence-transformers/all-MiniLM-L6-v2` (384 dimensions)
-- **LLM**: Ollama with `llama3.2:1b` (configurable)
-- **Vector Store**: SQLite with vector extension
+| Component | Model | Notes |
+|---|---|---|
+| Embeddings | `sentence-transformers/all-MiniLM-L6-v2` | 384-dim, ~100 MB download |
+| LLM | Ollama `llama3.2:1b` | Configurable via `OLLAMA_MODEL` |
+| Vector Store | SQLite (custom cosine similarity) | No extra server needed |
 
-## System Design
-
-```
-User → Telegram → Bot Handler → RAG Retriever → Vector Store
-                                      ↓
-                                  LLM (Ollama)
-                                      ↓
-                                  Response → User
-```
-
-1. User sends query via Telegram
-2. Bot processes command and extracts query
-3. RAG system:
-   - Embeds query using sentence-transformers
-   - Retrieves top-k relevant chunks from SQLite
-   - Builds context with retrieved documents
-4. LLM generates response using context
-5. Bot sends response back to user
-
-## Configuration
-
-Edit `config.py` to customize:
-- Chunk size and overlap
-- Top-k retrieval count
-- LLM temperature and max tokens
-- Cache settings
+---
 
 ## Adding Knowledge
 
-Add `.md` or `.txt` files to the `knowledge/` directory and re-run initialization:
+1. Drop `.md` or `.txt` files into the `knowledge/` directory.
+2. Re-run initialisation:
+   ```bash
+   uv run python init_knowledge_base.py
+   ```
+3. Restart the bot.
 
-```bash
-python -m rag.vector_store --init
-```
+---
 
 ## Troubleshooting
 
-- **Ollama not running**: Start Ollama service
-- **Bot not responding**: Check bot token in `.env`
-- **Slow responses**: Use smaller LLM model (e.g., `phi3:mini`)
+| Symptom | Fix |
+|---|---|
+| `Ollama service is not available` | Run `ollama serve` in a separate terminal |
+| `Model not found` | Run `ollama pull llama3.2:1b` |
+| `TELEGRAM_BOT_TOKEN is required` | Ensure `.env` exists with a valid token |
+| Bot doesn't respond | Verify bot is running and token is correct |
+| Slow responses | Use `phi3:mini`, or lower `TOP_K_RETRIEVAL` / `LLM_MAX_TOKENS` |
+
+---
+
+## Project Docs
+
+- [QUICKSTART.md](QUICKSTART.md) — step-by-step first-time setup
+- [ARCHITECTURE.md](ARCHITECTURE.md) — deep-dive into modules, data flows, and design patterns
+
+---
+
+## License
+
+[MIT](LICENSE)
